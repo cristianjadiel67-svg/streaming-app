@@ -35,7 +35,10 @@ final class DetailViewModel: ObservableObject {
             warnings = [error.localizedDescription]
         }
 
-        if let count = anime.episodeCount, count > 0 {
+        if anime.mediaType == .movie {
+            let availableEpisodes = repositories.availableEpisodes(for: anime)
+            episodes = availableEpisodes.isEmpty ? [1] : availableEpisodes
+        } else if let count = anime.episodeCount, count > 0 {
             episodes = Array(1...count)
         } else {
             episodes = repositories.availableEpisodes(for: anime)

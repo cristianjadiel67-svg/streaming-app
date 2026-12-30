@@ -4,8 +4,10 @@ import Combine
 @MainActor
 final class CatalogViewModel: ObservableObject {
     enum Section: String, CaseIterable, Identifiable {
-        case trending = "Tendencias"
-        case popular = "Populares"
+        case trending = "Inicio"
+        case movies = "Películas"
+        case series = "Series"
+        case anime = "Anime"
 
         var id: String { rawValue }
     }
@@ -34,14 +36,14 @@ final class CatalogViewModel: ObservableObject {
         var failures: [String] = []
 
         do {
-            if searchTerm.isEmpty {
-                if section == .trending {
+            if section == .anime {
+                if searchTerm.isEmpty {
                     results += try await aniList.trending()
                 } else {
-                    results += try await aniList.popular()
+                    results += try await aniList.search(searchTerm)
                 }
-            } else {
-                results += try await aniList.search(searchTerm)
+            } else if section == .trending, searchTerm.isEmpty {
+                results += try await aniList.trending()
             }
         } catch {
             failures.append("AniList: \(error.localizedDescription)")
@@ -49,20 +51,29 @@ final class CatalogViewModel: ObservableObject {
 
         if tmdb.isConfigured {
             do {
-                if searchTerm.isEmpty {
-                    if section == .trending {
-                        results += try await tmdb.trendingAnime()
+                if !searchTerm.isEmpty {
+                    if section == .anime {
+                        results += try await tmdb.searchAnime(searchTerm)
                     } else {
-                        results += try await tmdb.popularAnime()
+                        results += try await tmdb.search(searchTerm)
                     }
                 } else {
-                    results += try await tmdb.searchAnime(searchTerm)
+                    switch section {
+                    case .trending:
+                        results += try await tmdb.trending()
+                    case .movies:
+                        results += try await tmdb.popularMovies()
+                    case .series:
+                        results += try await tmdb.popularSeries()
+                    case .anime:
+                        results += try await tmdb.popularAnime()
+                    }
                 }
             } catch {
                 failures.append("TMDB: \(error.localizedDescription)")
             }
         } else {
-            failures.append("TMDB: añade la clave API en la pestaña Repositorios.")
+            failures.append("TMDB: configura una clave API en Repositorios para ver películas y series.")
         }
 
         guard activeRequestID == requestID else { return }

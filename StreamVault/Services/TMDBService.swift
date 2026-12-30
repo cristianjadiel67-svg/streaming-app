@@ -22,16 +22,20 @@ final class TMDBService: ObservableObject {
     var isConfigured: Bool { !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     func trendingAnime() async throws -> [Anime] {
-        let items = try await fetchAnime(
+        let items = try await fetchItems(
             path: "trending/tv/week",
             parameters: ["language": "es-MX"],
             cacheKey: "trending"
         )
-        return items.filter { $0.genres.contains("Animación") }
+        return items.filter { $0.genres.contains("Animación") }.map { item in
+            var anime = item
+            anime.mediaType = .anime
+            return anime
+        }
     }
 
     func popularAnime() async throws -> [Anime] {
-        try await fetchAnime(
+        let items = try await fetchItems(
             path: "discover/tv",
             parameters: [
                 "language": "es-MX",
@@ -41,36 +45,105 @@ final class TMDBService: ObservableObject {
             ],
             cacheKey: "popular"
         )
+        return items.map { item in
+            var anime = item
+            anime.mediaType = .anime
+            return anime
+        }
     }
 
     func searchAnime(_ term: String) async throws -> [Anime] {
-        let items = try await fetchAnime(
+        let items = try await fetchItems(
             path: "search/tv",
             parameters: ["language": "es-MX", "query": term, "include_adult": "false"],
             cacheKey: "search:\(term.lowercased())"
         )
-        return items.filter { $0.genres.contains("Animación") }
+        return items.filter { $0.genres.contains("Animación") }.map { item in
+            var anime = item
+            anime.mediaType = .anime
+            return anime
+        }
+    }
+
+    func trending() async throws -> [Anime] {
+        try await fetchItems(
+            path: "trending/all/week",
+            parameters: ["language": "es-MX"],
+            cacheKey: "all-trending"
+        )
+    }
+
+    func popularMovies() async throws -> [Anime] {
+        try await fetchItems(
+            path: "movie/popular",
+            parameters: ["language": "es-MX", "region": "MX"],
+            cacheKey: "movies"
+        )
+    }
+
+    func popularSeries() async throws -> [Anime] {
+        try await fetchItems(
+            path: "tv/popular",
+            parameters: ["language": "es-MX"],
+            cacheKey: "series"
+        )
+    }
+
+    func search(_ term: String) async throws -> [Anime] {
+        let movies = try await fetchItems(
+            path: "search/movie",
+            parameters: ["language": "es-MX", "query": term, "include_adult": "false"],
+            cacheKey: "movie-search:\(term.lowercased())"
+        )
+        let series = try await fetchItems(
+            path: "search/tv",
+            parameters: ["language": "es-MX", "query": term, "include_adult": "false"],
+            cacheKey: "series-search:\(term.lowercased())"
+        )
+        return movies + series
     }
 
     func details(for anime: Anime) async throws -> Anime {
         guard anime.source == .tmdb else { return anime }
+        let path = anime.mediaType == .movie
+            ? "movie/\(anime.sourceID)"
+            : "tv/\(anime.sourceID)"
         let data = try await request(
-            path: "tv/\(anime.sourceID)",
+            path: path,
             parameters: ["language": "es-MX"],
-            cacheKey: "details:\(anime.sourceID)"
+            cacheKey: "details:\(anime.mediaType.rawValue):\(anime.sourceID)"
         )
         let item = try JSONDecoder().decode(TMDBShow.self, from: data)
-        return item.anime(imageRoot: imageRoot)
+        return item.anime(imageRoot: imageRoot, mediaType: anime.mediaType)
     }
 
-    private func fetchAnime(
+    private func fetchItems(
         path: String,
         parameters: [String: String],
         cacheKey: String
     ) async throws -> [Anime] {
         let data = try await request(path: path, parameters: parameters, cacheKey: cacheKey)
         let response = try JSONDecoder().decode(TMDBListResponse.self, from: data)
-        return response.results.map { $0.anime(imageRoot: imageRoot) }
+        return response.results.compactMap { item in
+            let mediaType: AnimeMediaType
+            if path.hasPrefix("movie/") || path == "search/movie" {
+                mediaType = .movie
+            } else if path == "trending/all/week" {
+                guard let type = item.media_type else { return nil }
+                switch type {
+                case "movie":
+                    mediaType = .movie
+                case "tv":
+                    mediaType = .series
+                default:
+                    return nil
+                }
+            } else {
+                mediaType = .series
+            }
+            let result = item.anime(imageRoot: imageRoot, mediaType: mediaType)
+            return result.title.isEmpty ? nil : result
+        }
     }
 
     private func request(
@@ -117,27 +190,33 @@ private struct TMDBShow: Decodable {
     var id: Int
     var name: String?
     var original_name: String?
+    var title: String?
+    var original_title: String?
+    var media_type: String?
     var overview: String?
     var poster_path: String?
     var backdrop_path: String?
     var number_of_episodes: Int?
     var vote_average: Double?
     var first_air_date: String?
+    var release_date: String?
     var genre_ids: [Int]?
 
-    func anime(imageRoot: String) -> Anime {
-        let year = first_air_date.flatMap { Int($0.prefix(4)) }
+    func anime(imageRoot: String, mediaType: AnimeMediaType) -> Anime {
+        let date = mediaType == .movie ? release_date : first_air_date
+        let year = date.flatMap { Int($0.prefix(4)) }
         let poster = poster_path.flatMap { URL(string: "\(imageRoot)/w500\($0)") }
         let banner = backdrop_path.flatMap { URL(string: "\(imageRoot)/w1280\($0)") }
         return Anime(
             source: .tmdb,
             sourceID: id,
-            title: name ?? original_name ?? "",
-            originalTitle: original_name,
+            mediaType: mediaType,
+            title: title ?? name ?? original_title ?? original_name ?? "",
+            originalTitle: original_title ?? original_name,
             synopsis: overview,
             posterURL: poster,
             bannerURL: banner,
-            episodeCount: number_of_episodes,
+            episodeCount: mediaType == .movie ? nil : number_of_episodes,
             score: vote_average,
             year: year,
             genres: (genre_ids ?? []).contains(16) ? ["Animación"] : []

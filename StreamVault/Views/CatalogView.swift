@@ -4,32 +4,22 @@ struct CatalogView: View {
     @StateObject private var viewModel = CatalogViewModel()
     @ObservedObject private var tmdb = TMDBService.shared
 
-    private let columns = [
-        GridItem(.flexible(), spacing: 14),
-        GridItem(.flexible(), spacing: 14)
-    ]
-
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Picker("Catálogo", selection: $viewModel.section) {
-                        ForEach(CatalogViewModel.Section.allCases) { section in
-                            Text(section.rawValue).tag(section)
-                        }
-                    }
-                    .pickerStyle(.segmented)
+                VStack(alignment: .leading, spacing: 26) {
+                    brandHeader
+                    categoryPicker
 
                     if let message = viewModel.message {
                         Text(message)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
 
                     if viewModel.isLoading && viewModel.animes.isEmpty {
                         ProgressView("Cargando catálogo…")
-                            .frame(maxWidth: .infinity, minHeight: 180)
+                            .frame(maxWidth: .infinity, minHeight: 220)
                     } else if viewModel.animes.isEmpty {
                         ContentUnavailableView(
                             "No hay resultados",
@@ -38,23 +28,21 @@ struct CatalogView: View {
                         )
                         .frame(maxWidth: .infinity, minHeight: 240)
                     } else {
-                        LazyVGrid(columns: columns, spacing: 20) {
-                            ForEach(viewModel.animes) { anime in
-                                NavigationLink(value: anime) {
-                                    AnimeCard(anime: anime)
-                                }
-                                .buttonStyle(.plain)
-                            }
+                        if let featured = featuredItem, viewModel.query.isEmpty {
+                            featuredTitle(featured)
                         }
+                        catalogRow
                     }
                 }
-                .padding()
+                .padding(.bottom, 28)
             }
-            .navigationTitle("StreamVault")
+            .background(Color.black)
+            .navigationTitle(" ")
+            .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Anime.self) { anime in
                 AnimeDetailView(anime: anime)
             }
-            .searchable(text: $viewModel.query, prompt: "Buscar anime")
+            .searchable(text: $viewModel.query, prompt: "Películas, series y anime")
             .onChange(of: viewModel.section) { _, _ in
                 Task { await viewModel.load() }
             }
@@ -73,13 +61,127 @@ struct CatalogView: View {
             }
         }
     }
+
+    private var brandHeader: some View {
+        HStack(spacing: 12) {
+            Text("SV")
+                .font(.system(size: 34, weight: .black, design: .rounded))
+                .foregroundStyle(Color.red)
+            Text("STREAMVAULT")
+                .font(.system(size: 17, weight: .bold, design: .rounded))
+                .tracking(2.5)
+                .foregroundStyle(.white)
+            Spacer()
+        }
+        .padding(.horizontal)
+        .padding(.top, 8)
+    }
+
+    private var featuredItem: Anime? {
+        viewModel.animes.first(where: { $0.source == .tmdb }) ?? viewModel.animes.first
+    }
+
+    private var categoryPicker: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 10) {
+                ForEach(CatalogViewModel.Section.allCases) { section in
+                    Button {
+                        viewModel.section = section
+                    } label: {
+                        Text(section.rawValue)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(viewModel.section == section ? .black : .white)
+                            .padding(.horizontal, 17)
+                            .padding(.vertical, 9)
+                            .background(
+                                viewModel.section == section ? Color.white : Color.white.opacity(0.13),
+                                in: Capsule()
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal)
+        }
+    }
+
+    private func featuredTitle(_ anime: Anime) -> some View {
+        NavigationLink(value: anime) {
+            ZStack(alignment: .bottomLeading) {
+                AsyncImage(url: anime.bannerURL ?? anime.posterURL) { image in
+                    image.resizable().scaledToFill()
+                } placeholder: {
+                    Rectangle().fill(Color(white: 0.13))
+                }
+                .frame(height: 390)
+                .frame(maxWidth: .infinity)
+                .clipped()
+
+                LinearGradient(
+                    colors: [.clear, .black.opacity(0.25), .black],
+                    startPoint: .center,
+                    endPoint: .bottom
+                )
+
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(anime.displayTitle)
+                        .font(.system(size: 32, weight: .heavy))
+                        .lineLimit(2)
+                    HStack(spacing: 8) {
+                        Label("Detalles", systemImage: "play.fill")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(.black)
+                            .padding(.horizontal, 18)
+                            .padding(.vertical, 10)
+                            .background(.white, in: RoundedRectangle(cornerRadius: 5))
+
+                        if let year = anime.year {
+                            Text(String(year))
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.white.opacity(0.85))
+                        }
+                        if let score = anime.score {
+                            Text("★ \(score, specifier: "%.1f")")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.white.opacity(0.85))
+                        }
+                    }
+                }
+                .padding(20)
+            }
+            .foregroundStyle(.white)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .padding(.horizontal)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var catalogRow: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(viewModel.query.isEmpty ? "Descubre \(viewModel.section.rawValue.lowercased())" : "Resultados")
+                .font(.title2.bold())
+                .padding(.horizontal)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(viewModel.animes) { anime in
+                        NavigationLink(value: anime) {
+                            TitleCard(anime: anime)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal)
+            }
+        }
+    }
 }
 
-private struct AnimeCard: View {
+private struct TitleCard: View {
     let anime: Anime
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 7) {
             AsyncImage(url: anime.posterURL) { image in
                 image.resizable().scaledToFill()
             } placeholder: {
@@ -91,24 +193,18 @@ private struct AnimeCard: View {
                             .foregroundStyle(.secondary)
                     }
             }
-            .frame(height: 230)
-            .frame(maxWidth: .infinity)
+            .frame(width: 142, height: 205)
             .clipped()
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .clipShape(RoundedRectangle(cornerRadius: 8))
 
             Text(anime.displayTitle)
-                .font(.headline)
+                .font(.subheadline.weight(.semibold))
                 .lineLimit(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(width: 142, alignment: .leading)
 
-            HStack(spacing: 6) {
-                Text(anime.source == .aniList ? "AniList" : "TMDB")
-                if let year = anime.year {
-                    Text("· \(year)")
-                }
-                if let score = anime.score {
-                    Text("· \(score, specifier: "%.1f")")
-                }
+            HStack(spacing: 5) {
+                Text(anime.mediaType == .movie ? "Película" : anime.mediaType == .series ? "Serie" : "Anime")
+                if let year = anime.year { Text("· \(year)") }
             }
             .font(.caption)
             .foregroundStyle(.secondary)

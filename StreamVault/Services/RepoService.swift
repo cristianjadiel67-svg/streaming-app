@@ -120,7 +120,9 @@ final class RepoService: ObservableObject {
     }
 
     private func matches(_ repositoryID: String, anime: Anime) -> Bool {
-        repositoryID == anime.repositoryID || repositoryID == anime.id
+        repositoryID == anime.repositoryID
+            || repositoryID == anime.id
+            || repositoryID == "\(anime.source.rawValue):\(anime.sourceID)"
     }
 
     private func stremioURL(baseURL: URL, animeID: String, season: Int, episode: Int) throws -> URL {

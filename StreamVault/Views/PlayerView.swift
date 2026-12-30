@@ -37,7 +37,7 @@ struct PlayerView: View {
                         Text(anime.displayTitle)
                             .font(.headline)
                             .lineLimit(1)
-                        Text("Episodio \(episode)")
+                        Text(anime.mediaType == .movie ? "Película" : "Episodio \(episode)")
                             .font(.caption)
                             .foregroundStyle(.white.opacity(0.75))
                     }

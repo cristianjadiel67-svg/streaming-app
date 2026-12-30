@@ -27,7 +27,11 @@ struct AnimeDetailView: View {
 
                 HStack(spacing: 10) {
                     if let year = viewModel.anime.year { Text(String(year)) }
-                    if let count = viewModel.anime.episodeCount { Text("\(count) episodios") }
+                    if viewModel.anime.mediaType == .movie {
+                        Text("Película")
+                    } else if let count = viewModel.anime.episodeCount {
+                        Text("\(count) episodios")
+                    }
                     if let score = viewModel.anime.score { Text("★ \(score, specifier: "%.1f")") }
                 }
                 .font(.subheadline)
@@ -55,14 +59,16 @@ struct AnimeDetailView: View {
                 }
 
                 HStack {
-                    Text("Episodios")
+                    Text(viewModel.anime.mediaType == .movie ? "Reproducir película" : "Episodios")
                         .font(.title2.bold())
                     Spacer()
                     if viewModel.isLoading || viewModel.isLoadingStreams { ProgressView() }
                 }
 
                 if viewModel.episodes.isEmpty {
-                    Text("No hay episodios disponibles. Configura un repositorio o comprueba el catálogo.")
+                    Text(viewModel.anime.mediaType == .movie
+                         ? "No hay streams disponibles. Configura un repositorio para reproducir esta película."
+                         : "No hay episodios disponibles. Configura un repositorio o comprueba el catálogo.")
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(viewModel.episodes, id: \.self) { episode in
@@ -73,7 +79,7 @@ struct AnimeDetailView: View {
                                 Image(systemName: viewModel.selectedEpisode == episode
                                       ? "play.circle.fill"
                                       : "play.circle")
-                                Text("Episodio \(episode)")
+                                Text(viewModel.anime.mediaType == .movie ? "Ver película" : "Episodio \(episode)")
                                 Spacer()
                                 if viewModel.selectedEpisode == episode {
                                     Text("\(viewModel.streams.count) streams")
@@ -91,7 +97,9 @@ struct AnimeDetailView: View {
                    !viewModel.isLoadingStreams,
                    viewModel.streams.isEmpty,
                    viewModel.warnings.isEmpty {
-                    Text("No hay streams configurados para este episodio.")
+                    Text(viewModel.anime.mediaType == .movie
+                         ? "No hay streams configurados para esta película."
+                         : "No hay streams configurados para este episodio.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
