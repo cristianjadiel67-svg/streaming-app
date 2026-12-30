@@ -1,0 +1,47 @@
+name: Build StreamVault
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: iOS Simulator build (Intel)
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Verify Intel runner and Xcode
+        run: |
+          test "$(uname -m)" = "x86_64"
+          xcodebuild -version
+
+      - name: Build iOS Simulator app
+        run: |
+          xcodebuild \
+            -project StreamVault.xcodeproj \
+            -target StreamVault \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -derivedDataPath "$RUNNER_TEMP/StreamVaultDerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Upload simulator app
+        uses: actions/upload-artifact@v4
+        with:
+          name: StreamVault-iOS-simulator
+          path: ${{ runner.temp }}/StreamVaultDerivedData/Build/Products/Debug-iphonesimulator/StreamVault.app
+          if-no-files-found: error
+          retention-days: 7
