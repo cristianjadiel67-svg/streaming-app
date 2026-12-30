@@ -4,15 +4,15 @@ Aplicación SwiftUI para iOS 17+ con arquitectura MVVM, catálogo de anime de An
 
 ## Abrir y ejecutar
 
-Abre `StreamVault.xcodeproj` con Xcode, selecciona un simulador o dispositivo iOS 17+, y ejecuta el esquema `StreamVault`. AniList funciona sin credenciales. Para incluir películas, series y anime adicional de TMDB, añade tu clave API en **Repositorios → Catálogo TMDB**. La clave se guarda localmente en `UserDefaults`; no se incluye una clave compartida dentro de la aplicación.
+Abre `StreamVault.xcodeproj` con Xcode, selecciona un simulador o dispositivo iOS 17+, y ejecuta el esquema `StreamVault`. AniList funciona sin credenciales. Para incluir películas, series y anime adicional de TMDB, añade tu clave API en **Repositorios → Catálogo TMDB** y selecciona español de México o España. La clave se guarda localmente en `UserDefaults`; no se incluye una clave compartida dentro de la aplicación.
 
 ## Descargar el IPA
 
-El workflow **Compilar IPA sin firmar** genera el artefacto `StreamVault-unsigned-ipa`. Descarga el artefacto de una compilación exitosa y extrae el ZIP que descarga GitHub; dentro encontrarás `StreamVault-unsigned.ipa`, que es el archivo que debes seleccionar en tu instalador. No selecciones el ZIP del artefacto ni la carpeta `Payload`. El IPA no está firmado; la instalación depende de un método compatible con apps sin firma.
+El workflow **Compilar IPA sin firmar** genera un archivo llamado `StreamVault.ipa` dentro del artefacto `StreamVault-ipa`. GitHub Actions entrega sus artefactos descargados como ZIP; extrae ese ZIP y selecciona únicamente `StreamVault.ipa` en tu instalador. No selecciones el ZIP del artefacto ni la carpeta `Payload`. El IPA no está firmado; la instalación depende de un método compatible con apps sin firma. Para usar Sign in with Apple en una compilación firmada, el equipo de Apple Developer debe habilitar esa capacidad para el identificador de la app.
 
 ## Repositorios
 
-AniList y TMDB solo proporcionan catálogo y metadatos: no alojan ni entregan video. Para reproducir, configura una fuente de streams autorizada. Se puede importar un archivo JSON local o registrar una URL HTTPS a un `repo.json`. Cada stream debe apuntar a una URL HTTP/HTTPS con extensión `.m3u8` o `.mp4`. Los IDs del manifiesto se pueden indicar como IDs numéricos de AniList/TMDB; para Stremio, el ID debe ser compatible con el addon que registres.
+AniList y TMDB solo proporcionan catálogo y metadatos: no alojan ni entregan video. Para reproducir, configura una fuente de streams autorizada. Se puede importar un archivo JSON local o registrar una URL HTTPS a un `repo.json`. Cada stream debe apuntar a una URL HTTP/HTTPS con extensión `.m3u8` o `.mp4`. Los IDs del manifiesto se pueden indicar como IDs numéricos de AniList/TMDB; para Stremio, el ID debe ser compatible con el addon que registres. El perfil permite iniciar sesión con Apple o continuar localmente; el progreso y Mi Lista se guardan en el dispositivo. Para sincronización en la nube o Google se necesita configurar un backend/OAuth propio.
 
 ```json
 {

@@ -23,6 +23,8 @@
 		11000000000000000000000F /* AnimeDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21000000000000000000000F /* AnimeDetailView.swift */; };
 		110000000000000000000010 /* RepoSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 210000000000000000000010 /* RepoSettingsView.swift */; };
 		110000000000000000000011 /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 210000000000000000000011 /* PlayerView.swift */; };
+		110000000000000000000012 /* UserSessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 210000000000000000000013 /* UserSessionManager.swift */; };
+		110000000000000000000013 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 210000000000000000000014 /* ProfileView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -44,6 +46,8 @@
 		210000000000000000000010 /* RepoSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepoSettingsView.swift; sourceTree = "<group>"; };
 		210000000000000000000011 /* PlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerView.swift; sourceTree = "<group>"; };
 		210000000000000000000012 /* StreamVault.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StreamVault.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		210000000000000000000013 /* UserSessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserSessionManager.swift; sourceTree = "<group>"; };
+		210000000000000000000014 /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -97,6 +101,7 @@
 				210000000000000000000007 /* TMDBService.swift */,
 				210000000000000000000008 /* RepoService.swift */,
 				210000000000000000000009 /* ProgressStore.swift */,
+				210000000000000000000013 /* UserSessionManager.swift */,
 			);
 		};
 		410000000000000000000006 /* ViewModels */ = {
@@ -119,6 +124,7 @@
 				21000000000000000000000F /* AnimeDetailView.swift */,
 				210000000000000000000010 /* RepoSettingsView.swift */,
 				210000000000000000000011 /* PlayerView.swift */,
+				210000000000000000000014 /* ProfileView.swift */,
 			);
 		};
 /* End PBXGroup section */
@@ -188,6 +194,8 @@
 				11000000000000000000000F /* AnimeDetailView.swift in Sources */,
 				110000000000000000000010 /* RepoSettingsView.swift in Sources */,
 				110000000000000000000011 /* PlayerView.swift in Sources */,
+				110000000000000000000012 /* UserSessionManager.swift in Sources */,
+				110000000000000000000013 /* ProfileView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -208,6 +216,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_ENTITLEMENTS = StreamVault/StreamVault.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = StreamVault;
@@ -227,6 +236,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_ENTITLEMENTS = StreamVault/StreamVault.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = StreamVault;

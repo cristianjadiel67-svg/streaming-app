@@ -71,7 +71,8 @@ jobs:
           APP="$(find "$APP_DIR" -maxdepth 1 -type d -name '*.app' -print -quit)"
           test -n "$APP" || { echo "::error::No se encontró ninguna aplicación .app en $APP_DIR"; exit 1; }
           APP_NAME="${APP##*/}"
-          IPA_NAME="${APP_NAME%.app}-unsigned.ipa"
+          IPA_NAME="StreamVault.ipa"
+          rm -f "$IPA_NAME"
           mkdir -p Payload
           cp -R "$APP" Payload/
           zip -qry "$IPA_NAME" Payload
@@ -87,7 +88,7 @@ jobs:
       - name: Subir el IPA
         uses: actions/upload-artifact@v7
         with:
-          name: StreamVault-unsigned-ipa
+          name: StreamVault-ipa
           path: ${{ env.IPA_NAME }}
           if-no-files-found: error
 

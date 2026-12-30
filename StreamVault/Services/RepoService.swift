@@ -103,20 +103,40 @@ final class RepoService: ObservableObject {
             }
         }
 
+        let preferredLanguage = ProgressStore.shared.preferredAudioLanguage
         let uniqueStreams = Dictionary(streams.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             .values
             .sorted {
-                let firstPreferred = Self.isLatinAmericanSpanish($0.language)
-                let secondPreferred = Self.isLatinAmericanSpanish($1.language)
-                if firstPreferred != secondPreferred { return firstPreferred }
+                let firstLanguageRank = Self.languageRank($0.language, preferred: preferredLanguage)
+                let secondLanguageRank = Self.languageRank($1.language, preferred: preferredLanguage)
+                if firstLanguageRank != secondLanguageRank { return firstLanguageRank < secondLanguageRank }
+                let firstQuality = Self.qualityValue($0.quality)
+                let secondQuality = Self.qualityValue($1.quality)
+                if firstQuality != secondQuality { return firstQuality > secondQuality }
                 return $0.displayLabel.localizedCaseInsensitiveCompare($1.displayLabel) == .orderedAscending
             }
         return RepositoryLookupResult(streams: Array(uniqueStreams), warnings: warnings)
     }
 
-    private static func isLatinAmericanSpanish(_ language: String?) -> Bool {
-        guard let language = language?.lowercased() else { return false }
-        return ["es-419", "es-mx", "latam", "latino"].contains { language.contains($0) }
+    private static func languageRank(_ language: String?, preferred: AudioLanguage) -> Int {
+        guard let language = language?.lowercased() else { return 3 }
+        switch preferred {
+        case .latinAmericanSpanish:
+            if ["es-419", "es-mx", "latam", "latino"].contains(where: { language.contains($0) }) { return 0 }
+            if ["es-es", "castellano"].contains(where: { language.contains($0) }) { return 1 }
+        case .spanish:
+            if ["es-es", "castellano"].contains(where: { language.contains($0) }) { return 0 }
+            if ["es-419", "es-mx", "latam", "latino"].contains(where: { language.contains($0) }) { return 1 }
+        case .subtitled:
+            if ["sub", "subtit", "vost"].contains(where: { language.contains($0) }) { return 0 }
+        }
+        return 2
+    }
+
+    private static func qualityValue(_ quality: String?) -> Int {
+        guard let quality else { return 0 }
+        let digits = quality.filter(\.isNumber)
+        return Int(digits) ?? 0
     }
 
     private func matches(_ repositoryID: String, anime: Anime) -> Bool {

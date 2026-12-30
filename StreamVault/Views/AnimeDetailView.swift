@@ -3,6 +3,7 @@ import SwiftUI
 struct AnimeDetailView: View {
     @StateObject private var viewModel: DetailViewModel
     @ObservedObject private var repositories = RepoService.shared
+    @ObservedObject private var progressStore = ProgressStore.shared
     @State private var playingStream: RepositoryStream?
     @State private var showingAllEpisodes = false
 
@@ -18,6 +19,7 @@ struct AnimeDetailView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     hero(width: contentWidth)
                     metadata
+                    favoriteButton
                     synopsis
                     playbackSection
                 }
@@ -126,6 +128,22 @@ struct AnimeDetailView: View {
             .padding(.vertical, 1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var favoriteButton: some View {
+        Button {
+            progressStore.toggleFavorite(viewModel.anime)
+        } label: {
+            Label(
+                progressStore.containsFavorite(viewModel.anime) ? "En Mi Lista" : "Añadir a Mi Lista",
+                systemImage: progressStore.containsFavorite(viewModel.anime) ? "checkmark" : "plus"
+            )
+            .font(.subheadline.weight(.semibold))
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 13)
+            .glassPanel(cornerRadius: 16)
+        }
+        .buttonStyle(.plain)
     }
 
     private func metadataPill(_ title: String) -> some View {

@@ -8,15 +8,22 @@ final class TMDBService: ObservableObject {
     @Published var apiKey: String {
         didSet { UserDefaults.standard.set(apiKey, forKey: Self.apiKeyStorageKey) }
     }
+    @Published var language: TMDBLanguage {
+        didSet { UserDefaults.standard.set(language.rawValue, forKey: Self.languageStorageKey) }
+    }
 
     private let apiRoot = URL(string: "https://api.themoviedb.org/3")!
     private let imageRoot = "https://image.tmdb.org/t/p"
     private var responseCache: [String: (date: Date, data: Data)] = [:]
     private let cacheDuration: TimeInterval = 15 * 60
     private static let apiKeyStorageKey = "streamvault.tmdb.api-key"
+    private static let languageStorageKey = "streamvault.tmdb.language"
 
     private init() {
         apiKey = UserDefaults.standard.string(forKey: Self.apiKeyStorageKey) ?? ""
+        language = TMDBLanguage(
+            rawValue: UserDefaults.standard.string(forKey: Self.languageStorageKey) ?? TMDBLanguage.mexico.rawValue
+        ) ?? .mexico
     }
 
     var isConfigured: Bool { !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -24,7 +31,7 @@ final class TMDBService: ObservableObject {
     func trendingAnime() async throws -> [Anime] {
         let items = try await fetchItems(
             path: "trending/tv/week",
-            parameters: ["language": "es-MX"],
+            parameters: ["language": language.rawValue],
             cacheKey: "trending"
         )
         return items.filter { $0.genres.contains("Animación") }.map { item in
@@ -38,7 +45,7 @@ final class TMDBService: ObservableObject {
         let items = try await fetchItems(
             path: "discover/tv",
             parameters: [
-                "language": "es-MX",
+                "language": language.rawValue,
                 "with_genres": "16",
                 "with_original_language": "ja",
                 "sort_by": "popularity.desc"
@@ -55,7 +62,7 @@ final class TMDBService: ObservableObject {
     func searchAnime(_ term: String) async throws -> [Anime] {
         let items = try await fetchItems(
             path: "search/tv",
-            parameters: ["language": "es-MX", "query": term, "include_adult": "false"],
+            parameters: ["language": language.rawValue, "query": term, "include_adult": "false"],
             cacheKey: "search:\(term.lowercased())"
         )
         return items.filter { $0.genres.contains("Animación") }.map { item in
@@ -68,7 +75,7 @@ final class TMDBService: ObservableObject {
     func trending() async throws -> [Anime] {
         try await fetchItems(
             path: "trending/all/week",
-            parameters: ["language": "es-MX"],
+            parameters: ["language": language.rawValue],
             cacheKey: "all-trending"
         )
     }
@@ -76,7 +83,7 @@ final class TMDBService: ObservableObject {
     func popularMovies() async throws -> [Anime] {
         try await fetchItems(
             path: "movie/popular",
-            parameters: ["language": "es-MX", "region": "MX"],
+            parameters: ["language": language.rawValue, "region": language.region],
             cacheKey: "movies"
         )
     }
@@ -84,7 +91,7 @@ final class TMDBService: ObservableObject {
     func popularSeries() async throws -> [Anime] {
         try await fetchItems(
             path: "tv/popular",
-            parameters: ["language": "es-MX"],
+            parameters: ["language": language.rawValue],
             cacheKey: "series"
         )
     }
@@ -92,12 +99,12 @@ final class TMDBService: ObservableObject {
     func search(_ term: String) async throws -> [Anime] {
         let movies = try await fetchItems(
             path: "search/movie",
-            parameters: ["language": "es-MX", "query": term, "include_adult": "false"],
+            parameters: ["language": language.rawValue, "query": term, "include_adult": "false"],
             cacheKey: "movie-search:\(term.lowercased())"
         )
         let series = try await fetchItems(
             path: "search/tv",
-            parameters: ["language": "es-MX", "query": term, "include_adult": "false"],
+            parameters: ["language": language.rawValue, "query": term, "include_adult": "false"],
             cacheKey: "series-search:\(term.lowercased())"
         )
         return movies + series
@@ -110,7 +117,7 @@ final class TMDBService: ObservableObject {
             : "tv/\(anime.sourceID)"
         let data = try await request(
             path: path,
-            parameters: ["language": "es-MX"],
+            parameters: ["language": language.rawValue],
             cacheKey: "details:\(anime.mediaType.rawValue):\(anime.sourceID)"
         )
         let item = try JSONDecoder().decode(TMDBShow.self, from: data)
@@ -152,7 +159,7 @@ final class TMDBService: ObservableObject {
         cacheKey: String
     ) async throws -> Data {
         guard isConfigured else { throw TMDBError.missingAPIKey }
-        let key = "\(path):\(cacheKey):\(apiKey)"
+        let key = "\(path):\(cacheKey):\(language.rawValue):\(apiKey)"
         if let cached = responseCache[key],
            Date().timeIntervalSince(cached.date) < cacheDuration {
             return cached.data
@@ -180,6 +187,15 @@ enum TMDBError: LocalizedError {
     var errorDescription: String? {
         "Añade tu clave API de TMDB en Ajustes para activar ese catálogo."
     }
+}
+
+enum TMDBLanguage: String, Hashable, CaseIterable, Identifiable {
+    case mexico = "es-MX"
+    case spain = "es-ES"
+
+    var id: String { rawValue }
+    var label: String { self == .mexico ? "Español (México)" : "Español (España)" }
+    var region: String { self == .mexico ? "MX" : "ES" }
 }
 
 private struct TMDBListResponse: Decodable {

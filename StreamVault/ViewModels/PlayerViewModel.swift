@@ -141,7 +141,8 @@ final class PlayerViewModel: ObservableObject {
     }
 
     private func saveProgress(at seconds: TimeInterval) {
-        progressStore.save(seconds: seconds, animeID: anime.id, episode: episode)
+        let duration = player.currentItem?.duration.seconds
+        progressStore.save(seconds: seconds, anime: anime, episode: episode, duration: duration)
     }
 
     private static func parseWebVTT(_ contents: String) throws -> [SubtitleCue] {

@@ -20,7 +20,12 @@ struct RepoSettingsView: View {
                     SecureField("Clave API de TMDB", text: $tmdb.apiKey)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    Text("TMDB aporta películas, series y metadatos en español (México). Configura tu clave API para activarlo.")
+                    Picker("Idioma del catálogo", selection: $tmdb.language) {
+                        ForEach(TMDBLanguage.allCases) { language in
+                            Text(language.label).tag(language)
+                        }
+                    }
+                    Text("TMDB aporta películas, series y metadatos. Configura tu clave API para activarlo.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     Text("This product uses the TMDB API but is not endorsed or certified by TMDB.")

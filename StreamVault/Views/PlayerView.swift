@@ -36,7 +36,8 @@ struct PlayerView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(anime.displayTitle)
                             .font(.headline)
-                            .lineLimit(1)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(anime.mediaType == .movie ? "Película" : "Episodio \(episode)")
                             .font(.caption)
                             .foregroundStyle(.white.opacity(0.75))
