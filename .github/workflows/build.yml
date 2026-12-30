@@ -20,7 +20,7 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: Verify Intel runner and Xcode
         run: |
@@ -31,7 +31,7 @@ jobs:
         run: |
           xcodebuild \
             -project StreamVault.xcodeproj \
-            -target StreamVault \
+            -scheme StreamVault \
             -sdk iphonesimulator \
             -configuration Debug \
             -derivedDataPath "$RUNNER_TEMP/StreamVaultDerivedData" \
@@ -39,7 +39,7 @@ jobs:
             build
 
       - name: Upload simulator app
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: StreamVault-iOS-simulator
           path: ${{ runner.temp }}/StreamVaultDerivedData/Build/Products/Debug-iphonesimulator/StreamVault.app
