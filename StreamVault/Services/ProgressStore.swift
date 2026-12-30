@@ -14,7 +14,7 @@ final class UserProgressManager: ObservableObject {
     @Published private(set) var favoriteIDs: Set<String> = []
     @Published private(set) var favoriteItems: [Anime] = []
     @Published private(set) var watchedEpisodes: Set<String> = []
-    @Published var preferredAudioLanguage: AudioLanguage {
+    @Published var preferredAudioLanguage: AudioLanguage = .latinAmericanSpanish {
         didSet { UserDefaults.standard.set(preferredAudioLanguage.rawValue, forKey: Self.languageKey) }
     }
 
@@ -30,8 +30,9 @@ final class UserProgressManager: ObservableObject {
             favoriteIDs.formUnion(decodedFavorites.map(\.id))
         }
         watchedEpisodes = Set(defaults.stringArray(forKey: Self.watchedEpisodesKey) ?? [])
+        let savedLanguage = defaults.string(forKey: Self.languageKey)
         preferredAudioLanguage = AudioLanguage(
-            rawValue: defaults.string(forKey: Self.languageKey) ?? AudioLanguage.latinAmericanSpanish.rawValue
+            rawValue: savedLanguage ?? AudioLanguage.latinAmericanSpanish.rawValue
         ) ?? .latinAmericanSpanish
     }
 
