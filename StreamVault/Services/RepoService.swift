@@ -1,0 +1,191 @@
+import Foundation
+import Combine
+
+@MainActor
+final class RepoService: ObservableObject {
+    static let shared = RepoService()
+
+    @Published private(set) var sources: [RepositorySource] = []
+
+    private let storageKey = "streamvault.repositories"
+
+    private init() {
+        if let data = UserDefaults.standard.data(forKey: storageKey),
+           let decoded = try? JSONDecoder().decode([RepositorySource].self, from: data) {
+            sources = decoded
+        }
+    }
+
+    func addRemoteSource(
+        name: String,
+        url: URL,
+        kind: RepositoryKind,
+        season: Int? = nil
+    ) throws {
+        guard ["https", "http"].contains(url.scheme?.lowercased() ?? "") else {
+            throw RepositoryError.invalidURL
+        }
+        guard kind != .stremio || (season.map { $0 > 0 } ?? true) else {
+            throw RepositoryError.invalidSeason
+        }
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let source = RepositorySource(
+            name: trimmedName.isEmpty ? url.host ?? kind.label : trimmedName,
+            kind: kind,
+            url: url,
+            season: season
+        )
+        sources.append(source)
+        persist()
+    }
+
+    func importManifest(data: Data, name: String) throws {
+        let manifest = try JSONDecoder().decode(RepositoryManifest.self, from: data)
+        try validate(manifest)
+        sources.append(RepositorySource(
+            name: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                ? "Repositorio local"
+                : name,
+            kind: .manifest,
+            manifest: manifest
+        ))
+        persist()
+    }
+
+    func remove(_ source: RepositorySource) {
+        sources.removeAll { $0.id == source.id }
+        persist()
+    }
+
+    func availableEpisodes(for anime: Anime) -> [Int] {
+        let entries = sources
+            .filter { $0.kind == .manifest }
+            .compactMap(\.manifest)
+            .flatMap(\.streams)
+            .filter { matches($0.animeID, anime: anime) }
+        return Array(Set(entries.map(\.episode))).sorted()
+    }
+
+    func streams(for anime: Anime, episode: Int) async -> RepositoryLookupResult {
+        var streams: [RepositoryStream] = []
+        var warnings: [String] = []
+
+        for source in sources {
+            do {
+                switch source.kind {
+                case .manifest:
+                    let manifest: RepositoryManifest
+                    if let embedded = source.manifest {
+                        manifest = embedded
+                    } else if let url = source.url {
+                        let data = try await fetch(url)
+                        manifest = try JSONDecoder().decode(RepositoryManifest.self, from: data)
+                        try validate(manifest)
+                    } else {
+                        throw RepositoryError.missingSourceURL
+                    }
+                    streams += manifest.streams
+                        .filter { matches($0.animeID, anime: anime) && $0.episode == episode }
+                        .flatMap(\.streams)
+                case .stremio:
+                    guard let baseURL = source.url else { throw RepositoryError.missingSourceURL }
+                    let data = try await fetch(stremioURL(
+                        baseURL: baseURL,
+                        animeID: anime.repositoryID,
+                        season: source.season ?? 1,
+                        episode: episode
+                    ))
+                    let response = try JSONDecoder().decode(StremioStreamResponse.self, from: data)
+                    streams += response.streams.compactMap(\.repositoryStream)
+                }
+            } catch {
+                warnings.append("\(source.name): \(error.localizedDescription)")
+            }
+        }
+
+        let uniqueStreams = Dictionary(streams.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            .values
+            .sorted {
+                let firstPreferred = Self.isLatinAmericanSpanish($0.language)
+                let secondPreferred = Self.isLatinAmericanSpanish($1.language)
+                if firstPreferred != secondPreferred { return firstPreferred }
+                return $0.displayLabel.localizedCaseInsensitiveCompare($1.displayLabel) == .orderedAscending
+            }
+        return RepositoryLookupResult(streams: Array(uniqueStreams), warnings: warnings)
+    }
+
+    private static func isLatinAmericanSpanish(_ language: String?) -> Bool {
+        guard let language = language?.lowercased() else { return false }
+        return ["es-419", "es-mx", "latam", "latino"].contains { language.contains($0) }
+    }
+
+    private func matches(_ repositoryID: String, anime: Anime) -> Bool {
+        repositoryID == anime.repositoryID || repositoryID == anime.id
+    }
+
+    private func stremioURL(baseURL: URL, animeID: String, season: Int, episode: Int) throws -> URL {
+        guard var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false) else {
+            throw RepositoryError.invalidURL
+        }
+        let basePath = components.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        let prefix = basePath.isEmpty ? "" : "/\(basePath)"
+        components.path = "\(prefix)/stream/series/\(animeID):\(season):\(episode).json"
+        guard let url = components.url else { throw RepositoryError.invalidURL }
+        return url
+    }
+
+    private func fetch(_ url: URL) async throws -> Data {
+        var request = URLRequest(url: url)
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        return try await HTTPClient.shared.data(for: request)
+    }
+
+    private func validate(_ manifest: RepositoryManifest) throws {
+        guard !manifest.streams.isEmpty else { throw RepositoryError.emptyManifest }
+        for episode in manifest.streams {
+            guard !episode.animeID.isEmpty, episode.episode > 0 else {
+                throw RepositoryError.invalidManifestEntry
+            }
+            for stream in episode.streams {
+                guard ["http", "https"].contains(stream.url.scheme?.lowercased() ?? ""),
+                      ["m3u8", "mp4"].contains(stream.url.pathExtension.lowercased()) else {
+                    throw RepositoryError.unsupportedStreamURL(stream.url.absoluteString)
+                }
+            }
+        }
+    }
+
+    private func persist() {
+        do {
+            UserDefaults.standard.set(try JSONEncoder().encode(sources), forKey: storageKey)
+        } catch {
+            assertionFailure("No se pudieron guardar los repositorios: \(error.localizedDescription)")
+        }
+    }
+}
+
+enum RepositoryError: LocalizedError {
+    case invalidURL
+    case missingSourceURL
+    case emptyManifest
+    case invalidManifestEntry
+    case invalidSeason
+    case unsupportedStreamURL(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidURL:
+            "La URL debe usar HTTP o HTTPS."
+        case .missingSourceURL:
+            "El repositorio no tiene una URL configurada."
+        case .emptyManifest:
+            "El archivo no contiene episodios."
+        case .invalidManifestEntry:
+            "Cada episodio necesita un id de anime y un número mayor que cero."
+        case .invalidSeason:
+            "La temporada debe ser un número mayor que cero."
+        case let .unsupportedStreamURL(url):
+            "El stream debe ser HTTP/HTTPS y terminar en .m3u8 o .mp4: \(url)"
+        }
+    }
+}
