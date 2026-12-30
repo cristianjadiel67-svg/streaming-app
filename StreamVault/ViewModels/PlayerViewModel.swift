@@ -32,14 +32,14 @@ final class PlayerViewModel: ObservableObject {
         anime: Anime,
         episode: Int,
         stream: RepositoryStream,
-        progressStore: ProgressStore = .shared
+        progressStore: ProgressStore? = nil
     ) {
         self.anime = anime
         self.episode = episode
         self.stream = stream
         selectedStream = stream
         availableStreams = [stream]
-        self.progressStore = progressStore
+        self.progressStore = progressStore ?? ProgressStore.shared
         player = AVPlayer(url: stream.url)
         let savedSeconds = progressStore.seconds(animeID: anime.id, episode: episode)
         if savedSeconds > 0 {

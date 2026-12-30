@@ -1,6 +1,6 @@
 import Foundation
 
-struct PlaybackProgress: Codable {
+struct PlaybackProgress: Codable, Identifiable {
     var animeID: String
     var episode: Int
     var seconds: Double
