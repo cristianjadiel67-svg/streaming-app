@@ -14,7 +14,8 @@ jobs:
       - name: Buscar proyecto y esquema en el repositorio
         shell: bash
         run: |
-          mapfile -t PROJECTS < <(find . -type d -name '*.xcodeproj' -prune -print | sort)
+          PROJECTS=()
+          while IFS= read -r project; do PROJECTS+=("$project"); done < <(find . -type d -name '*.xcodeproj' -prune -print | sort)
           if (( ${#PROJECTS[@]} == 0 )); then
             echo "::error::No se encontró ningún proyecto .xcodeproj en el repositorio"
             exit 1
@@ -27,7 +28,8 @@ jobs:
           PROJECT="${PROJECTS[0]}"
           PROJECT_NAME="${PROJECT##*/}"
           PROJECT_NAME="${PROJECT_NAME%.xcodeproj}"
-          mapfile -t SCHEMES < <(xcodebuild -list -json -project "$PROJECT" | python3 -c 'import json, sys; print("\n".join(json.load(sys.stdin)["project"].get("schemes", [])))')
+          SCHEMES=()
+          while IFS= read -r scheme; do SCHEMES+=("$scheme"); done < <(xcodebuild -list -json -project "$PROJECT" | python3 -c 'import json, sys; print("\n".join(json.load(sys.stdin)["project"].get("schemes", [])))')
 
           SCHEME=""
           for candidate in "${SCHEMES[@]}"; do
