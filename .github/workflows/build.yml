@@ -11,26 +11,49 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Descomprimir el proyecto (si subiste el .zip)
+      - name: Buscar proyecto y esquema en el repositorio
+        shell: bash
         run: |
-          if [ ! -f project.yml ]; then
-            ZIP=$(ls -1 KuroAnime*.zip 2>/dev/null | sort | tail -n 1)
-            if [ -n "$ZIP" ]; then unzip -oq "$ZIP" -d .; fi
+          mapfile -t PROJECTS < <(find . -type d -name '*.xcodeproj' -prune -print | sort)
+          if (( ${#PROJECTS[@]} == 0 )); then
+            echo "::error::No se encontró ningún proyecto .xcodeproj en el repositorio"
+            exit 1
           fi
-          test -f project.yml || { echo "::error::No encuentro project.yml ni KuroAnime.zip en la raíz del repositorio"; exit 1; }
+          if (( ${#PROJECTS[@]} > 1 )); then
+            printf '::error::Se encontró más de un proyecto .xcodeproj; no se puede elegir automáticamente:\n%s\n' "${PROJECTS[@]}"
+            exit 1
+          fi
 
-      - name: Instalar XcodeGen
-        run: brew install xcodegen
+          PROJECT="${PROJECTS[0]}"
+          PROJECT_NAME="${PROJECT##*/}"
+          PROJECT_NAME="${PROJECT_NAME%.xcodeproj}"
+          mapfile -t SCHEMES < <(xcodebuild -list -json -project "$PROJECT" | python3 -c 'import json, sys; print("\n".join(json.load(sys.stdin)["project"].get("schemes", [])))')
 
-      - name: Generar el proyecto de Xcode
-        run: xcodegen generate
+          SCHEME=""
+          for candidate in "${SCHEMES[@]}"; do
+            if [[ "$candidate" == "$PROJECT_NAME" ]]; then
+              SCHEME="$candidate"
+              break
+            fi
+          done
+          if [[ -z "$SCHEME" && ${#SCHEMES[@]} -eq 1 ]]; then
+            SCHEME="${SCHEMES[0]}"
+          fi
+          if [[ -z "$SCHEME" ]]; then
+            printf '::error::No se pudo elegir un esquema. Esquemas encontrados: %s\n' "${SCHEMES[*]:-(ninguno)}"
+            exit 1
+          fi
+
+          echo "Proyecto encontrado: $PROJECT"
+          echo "Esquema seleccionado: $SCHEME"
+          printf 'XCODE_PROJECT=%s\nXCODE_SCHEME=%s\n' "$PROJECT" "$SCHEME" >> "$GITHUB_ENV"
 
       - name: Compilar para iPhone sin firma
         run: |
           set -o pipefail
           xcodebuild \
-            -project KuroAnime.xcodeproj \
-            -scheme KuroAnime \
+            -project "$XCODE_PROJECT" \
+            -scheme "$XCODE_SCHEME" \
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
@@ -41,16 +64,21 @@ jobs:
 
       - name: Empaquetar el IPA
         run: |
-          APP=build/Build/Products/Release-iphoneos/KuroAnime.app
-          test -d "$APP"
+          APP_DIR=build/Build/Products/Release-iphoneos
+          APP="$(find "$APP_DIR" -maxdepth 1 -type d -name '*.app' -print -quit)"
+          test -n "$APP" || { echo "::error::No se encontró ninguna aplicación .app en $APP_DIR"; exit 1; }
+          APP_NAME="${APP##*/}"
+          IPA_NAME="${APP_NAME%.app}-unsigned.ipa"
           mkdir -p Payload
           cp -R "$APP" Payload/
-          zip -qry KuroAnime-unsigned.ipa Payload
+          zip -qry "$IPA_NAME" Payload
+          echo "IPA_NAME=$IPA_NAME" >> "$GITHUB_ENV"
 
       - name: Subir el IPA
         uses: actions/upload-artifact@v7
         with:
-          path: KuroAnime-unsigned.ipa
+          name: ios-unsigned-ipa
+          path: ${{ env.IPA_NAME }}
           archive: false
           if-no-files-found: error
 
