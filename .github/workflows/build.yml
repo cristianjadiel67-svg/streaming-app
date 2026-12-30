@@ -1,4 +1,4 @@
-name: Compilar IPA sin firmar
+name: Compilar IPA sin firma
 
 on:
   push:
