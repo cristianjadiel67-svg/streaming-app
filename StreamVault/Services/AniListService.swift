@@ -138,6 +138,7 @@ final class AniListService {
         averageScore
         seasonYear
         genres
+        externalLinks { site url }
       }
     }
     """
@@ -173,11 +174,13 @@ private struct AniListMedia: Decodable {
     var averageScore: Double?
     var seasonYear: Int?
     var genres: [String]?
+    var externalLinks: [ExternalLink]?
 
     var anime: Anime {
         Anime(
             source: .aniList,
             sourceID: id,
+            stremioID: stremioID,
             title: title.english ?? title.romaji ?? title.native ?? "",
             originalTitle: title.native ?? title.romaji,
             synopsis: description,
@@ -190,6 +193,23 @@ private struct AniListMedia: Decodable {
         )
     }
 
+    private var stremioID: String? {
+        for link in externalLinks ?? [] {
+            guard let url = URL(string: link.url) else { continue }
+            if link.site.localizedCaseInsensitiveContains("imdb"),
+               let identifier = url.path.split(separator: "/").first(where: { $0.hasPrefix("tt") }) {
+                return String(identifier)
+            }
+        }
+        for link in externalLinks ?? [] where link.site.localizedCaseInsensitiveContains("kitsu") {
+            guard let url = URL(string: link.url),
+                  let identifier = url.path.split(separator: "/").last,
+                  Int(identifier) != nil else { continue }
+            return "kitsu:\(identifier)"
+        }
+        return nil
+    }
+
     struct Title: Decodable {
         var romaji: String?
         var english: String?
@@ -197,4 +217,9 @@ private struct AniListMedia: Decodable {
     }
 
     struct CoverImage: Decodable { var large: String? }
+
+    struct ExternalLink: Decodable {
+        var site: String
+        var url: String
+    }
 }

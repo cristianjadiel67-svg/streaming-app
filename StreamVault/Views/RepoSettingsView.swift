@@ -12,6 +12,7 @@ struct RepoSettingsView: View {
     @State private var showingImporter = false
     @State private var errorMessage: String?
     @State private var showingError = false
+    @State private var isAddingSource = false
 
     var body: some View {
         NavigationStack {
@@ -55,9 +56,9 @@ struct RepoSettingsView: View {
                             .keyboardType(.numberPad)
                     }
                     Button("Añadir URL") {
-                        addRemoteSource()
+                        Task { await addRemoteSource() }
                     }
-                    .disabled(sourceURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(isAddingSource || sourceURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
 
                 Section("Importar archivo") {
@@ -83,6 +84,11 @@ struct RepoSettingsView: View {
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                                     .lineLimit(2)
+                                if source.kind == .stremio, source.supportsStreams == false {
+                                    Text("Solo catálogo · no se consultan streams")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                }
                             }
                             .swipeActions {
                                 Button("Eliminar", systemImage: "trash", role: .destructive) {
@@ -116,7 +122,9 @@ struct RepoSettingsView: View {
         }
     }
 
-    private func addRemoteSource() {
+    private func addRemoteSource() async {
+        isAddingSource = true
+        defer { isAddingSource = false }
         guard let url = URL(string: sourceURL.trimmingCharacters(in: .whitespacesAndNewlines)) else {
             showError("La URL no es válida.")
             return
@@ -132,7 +140,7 @@ struct RepoSettingsView: View {
             } else {
                 season = nil
             }
-            try repositories.addRemoteSource(
+            try await repositories.addRemoteSource(
                 name: sourceName,
                 url: url,
                 kind: sourceKind,

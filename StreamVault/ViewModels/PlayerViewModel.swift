@@ -40,7 +40,7 @@ final class PlayerViewModel: ObservableObject {
         selectedStream = stream
         availableStreams = [stream]
         self.progressStore = progressStore ?? ProgressStore.shared
-        player = AVPlayer(url: stream.url)
+        player = AVPlayer(playerItem: Self.playerItem(for: stream))
         let savedSeconds = self.progressStore.seconds(animeID: anime.id, episode: episode)
         if savedSeconds > 0 {
             player.seek(to: CMTime(seconds: savedSeconds, preferredTimescale: 600))
@@ -57,7 +57,7 @@ final class PlayerViewModel: ObservableObject {
         let wasPlaying = player.rate > 0
         self.stream = stream
         selectedStream = stream
-        player.replaceCurrentItem(with: AVPlayerItem(url: stream.url))
+        player.replaceCurrentItem(with: Self.playerItem(for: stream))
         if resumeTime.isFinite, resumeTime > 0 {
             currentTime = resumeTime
             player.seek(to: CMTime(seconds: resumeTime, preferredTimescale: 600)) { [weak player] _ in
@@ -143,6 +143,14 @@ final class PlayerViewModel: ObservableObject {
     private func saveProgress(at seconds: TimeInterval) {
         let duration = player.currentItem?.duration.seconds
         progressStore.save(seconds: seconds, anime: anime, episode: episode, duration: duration)
+    }
+
+    private static func playerItem(for stream: RepositoryStream) -> AVPlayerItem {
+        guard let headers = stream.headers, !headers.isEmpty else {
+            return AVPlayerItem(url: stream.url)
+        }
+        let asset = AVURLAsset(url: stream.url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
+        return AVPlayerItem(asset: asset)
     }
 
     private static func parseWebVTT(_ contents: String) throws -> [SubtitleCue] {

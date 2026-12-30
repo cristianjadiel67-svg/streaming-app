@@ -1,20 +1,21 @@
 import Foundation
 
-enum AnimeSource: String, Codable, Hashable {
+enum AnimeSource: String, Codable, Hashable, Sendable {
     case aniList
     case tmdb
 }
 
-enum AnimeMediaType: String, Codable, Hashable {
+enum AnimeMediaType: String, Codable, Hashable, Sendable {
     case anime
     case movie
     case series
 }
 
-struct Anime: Identifiable, Codable, Hashable {
+struct Anime: Identifiable, Codable, Hashable, Sendable {
     let source: AnimeSource
     let sourceID: Int
     var mediaType: AnimeMediaType = .anime
+    var stremioID: String? = nil
     var title: String
     var originalTitle: String?
     var synopsis: String?

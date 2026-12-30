@@ -124,6 +124,17 @@ final class TMDBService: ObservableObject {
         return item.anime(imageRoot: imageRoot, mediaType: anime.mediaType)
     }
 
+    func imdbID(for anime: Anime) async throws -> String? {
+        guard anime.source == .tmdb else { return nil }
+        let category = anime.mediaType == .movie ? "movie" : "tv"
+        let data = try await request(
+            path: "\(category)/\(anime.sourceID)/external_ids",
+            parameters: [:],
+            cacheKey: "external-ids:\(category):\(anime.sourceID)"
+        )
+        return try JSONDecoder().decode(TMDBExternalIDs.self, from: data).imdb_id
+    }
+
     private func fetchItems(
         path: String,
         parameters: [String: String],
@@ -200,6 +211,10 @@ enum TMDBLanguage: String, Hashable, CaseIterable, Identifiable {
 
 private struct TMDBListResponse: Decodable {
     var results: [TMDBShow]
+}
+
+private struct TMDBExternalIDs: Decodable {
+    var imdb_id: String?
 }
 
 private struct TMDBShow: Decodable {
