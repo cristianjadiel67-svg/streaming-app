@@ -218,6 +218,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CODE_SIGN_ENTITLEMENTS = StreamVault/StreamVault.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_INTENTS_METADATA_GENERATION = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = StreamVault;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
@@ -241,6 +242,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CODE_SIGN_ENTITLEMENTS = StreamVault/StreamVault.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_INTENTS_METADATA_GENERATION = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = StreamVault;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
