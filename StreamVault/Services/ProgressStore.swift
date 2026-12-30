@@ -5,33 +5,33 @@ import Combine
 final class UserProgressManager: ObservableObject {
     static let shared = UserProgressManager()
 
-    private let storageKey = "streamvault.playback-progress"
-    private let favoritesKey = "streamvault.favorites"
-    private let favoriteItemsKey = "streamvault.favorite-items"
-    private let watchedEpisodesKey = "streamvault.watched-episodes"
-    private let languageKey = "streamvault.audio-language"
+    private static let storageKey = "streamvault.playback-progress"
+    private static let favoritesKey = "streamvault.favorites"
+    private static let favoriteItemsKey = "streamvault.favorite-items"
+    private static let watchedEpisodesKey = "streamvault.watched-episodes"
+    private static let languageKey = "streamvault.audio-language"
     @Published private(set) var progress: [String: PlaybackProgress] = [:]
     @Published private(set) var favoriteIDs: Set<String> = []
     @Published private(set) var favoriteItems: [Anime] = []
     @Published private(set) var watchedEpisodes: Set<String> = []
     @Published var preferredAudioLanguage: AudioLanguage {
-        didSet { UserDefaults.standard.set(preferredAudioLanguage.rawValue, forKey: languageKey) }
+        didSet { UserDefaults.standard.set(preferredAudioLanguage.rawValue, forKey: Self.languageKey) }
     }
 
     private init(defaults: UserDefaults = .standard) {
-        if let data = UserDefaults.standard.data(forKey: storageKey),
+        if let data = UserDefaults.standard.data(forKey: Self.storageKey),
            let decoded = try? JSONDecoder().decode([String: PlaybackProgress].self, from: data) {
             progress = decoded
         }
-        favoriteIDs = Set(defaults.stringArray(forKey: favoritesKey) ?? [])
-        if let favoriteData = defaults.data(forKey: favoriteItemsKey),
+        favoriteIDs = Set(defaults.stringArray(forKey: Self.favoritesKey) ?? [])
+        if let favoriteData = defaults.data(forKey: Self.favoriteItemsKey),
            let decodedFavorites = try? JSONDecoder().decode([Anime].self, from: favoriteData) {
             favoriteItems = decodedFavorites
             favoriteIDs.formUnion(decodedFavorites.map(\.id))
         }
-        watchedEpisodes = Set(defaults.stringArray(forKey: watchedEpisodesKey) ?? [])
+        watchedEpisodes = Set(defaults.stringArray(forKey: Self.watchedEpisodesKey) ?? [])
         preferredAudioLanguage = AudioLanguage(
-            rawValue: defaults.string(forKey: languageKey) ?? AudioLanguage.latinAmericanSpanish.rawValue
+            rawValue: defaults.string(forKey: Self.languageKey) ?? AudioLanguage.latinAmericanSpanish.rawValue
         ) ?? .latinAmericanSpanish
     }
 
@@ -63,7 +63,7 @@ final class UserProgressManager: ObservableObject {
         )
         if let validDuration, seconds / validDuration >= 0.9 {
             watchedEpisodes.insert(progressKey)
-            UserDefaults.standard.set(Array(watchedEpisodes), forKey: watchedEpisodesKey)
+            UserDefaults.standard.set(Array(watchedEpisodes), forKey: Self.watchedEpisodesKey)
         }
         persist()
     }
@@ -111,12 +111,12 @@ final class UserProgressManager: ObservableObject {
         preferredAudioLanguage = snapshot.preferredAudioLanguage
         persist()
         persistFavorites()
-        UserDefaults.standard.set(Array(watchedEpisodes), forKey: watchedEpisodesKey)
+        UserDefaults.standard.set(Array(watchedEpisodes), forKey: Self.watchedEpisodesKey)
     }
 
     private func persist() {
         do {
-            UserDefaults.standard.set(try JSONEncoder().encode(progress), forKey: storageKey)
+            UserDefaults.standard.set(try JSONEncoder().encode(progress), forKey: Self.storageKey)
         } catch {
             assertionFailure("No se pudo guardar el progreso: \(error.localizedDescription)")
         }
@@ -124,8 +124,8 @@ final class UserProgressManager: ObservableObject {
 
     private func persistFavorites() {
         do {
-            UserDefaults.standard.set(Array(favoriteIDs), forKey: favoritesKey)
-            UserDefaults.standard.set(try JSONEncoder().encode(favoriteItems), forKey: favoriteItemsKey)
+            UserDefaults.standard.set(Array(favoriteIDs), forKey: Self.favoritesKey)
+            UserDefaults.standard.set(try JSONEncoder().encode(favoriteItems), forKey: Self.favoriteItemsKey)
         } catch {
             assertionFailure("No se pudo guardar Mi Lista: \(error.localizedDescription)")
         }
