@@ -15,5 +15,7 @@ struct ContentView: View {
         }
         .tint(.pink)
         .preferredColorScheme(.dark)
+        .toolbarBackground(.ultraThinMaterial, for: .tabBar)
+        .toolbarBackground(.visible, for: .tabBar)
     }
 }

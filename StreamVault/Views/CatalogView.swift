@@ -37,8 +37,10 @@ struct CatalogView: View {
                 .padding(.bottom, 28)
             }
             .background(Color.black)
-            .navigationTitle(" ")
+            .navigationTitle("Inicio")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .navigationDestination(for: Anime.self) { anime in
                 AnimeDetailView(anime: anime)
             }
@@ -94,9 +96,14 @@ struct CatalogView: View {
                             .padding(.horizontal, 17)
                             .padding(.vertical, 9)
                             .background(
-                                viewModel.section == section ? Color.white : Color.white.opacity(0.13),
+                                viewModel.section == section
+                                    ? AnyShapeStyle(Color.white)
+                                    : AnyShapeStyle(.ultraThinMaterial),
                                 in: Capsule()
                             )
+                            .overlay {
+                                Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1)
+                            }
                     }
                     .buttonStyle(.plain)
                 }
@@ -113,7 +120,7 @@ struct CatalogView: View {
                 } placeholder: {
                     Rectangle().fill(Color(white: 0.13))
                 }
-                .frame(height: 390)
+                .frame(height: 310)
                 .frame(maxWidth: .infinity)
                 .clipped()
 
@@ -196,6 +203,10 @@ private struct TitleCard: View {
             .frame(width: 142, height: 205)
             .clipped()
             .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay {
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(.white.opacity(0.13), lineWidth: 1)
+            }
 
             Text(anime.displayTitle)
                 .font(.subheadline.weight(.semibold))

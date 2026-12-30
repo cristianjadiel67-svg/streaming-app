@@ -29,6 +29,9 @@ struct Anime: Identifiable, Codable, Hashable {
     var repositoryID: String { String(sourceID) }
 
     var displayTitle: String {
-        title.isEmpty ? (originalTitle ?? "Anime sin título") : title
+        let localizedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !localizedTitle.isEmpty { return localizedTitle }
+        let fallbackTitle = originalTitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return fallbackTitle.isEmpty ? "Título no disponible" : fallbackTitle
     }
 }

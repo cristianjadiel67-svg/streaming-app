@@ -1,6 +1,6 @@
 # StreamVault
 
-Aplicación SwiftUI para iOS 17+ con arquitectura MVVM, catálogo de anime de AniList y catálogo de películas/series de TMDB, reproductor AVPlayer y repositorios de streams configurados por el usuario.
+Aplicación SwiftUI para iOS 17+ con arquitectura MVVM, catálogo de anime de AniList y catálogo de películas/series de TMDB, reproductor AVPlayer y una interfaz móvil con materiales translúcidos estilo Liquid Glass.
 
 ## Abrir y ejecutar
 
@@ -12,7 +12,7 @@ El workflow **Compilar IPA sin firmar** genera el artefacto `StreamVault-unsigne
 
 ## Repositorios
 
-Se puede importar un archivo JSON local o registrar una URL HTTPS a un `repo.json`. Cada stream debe apuntar a una URL HTTP/HTTPS con extensión `.m3u8` o `.mp4`. Los IDs de AniList y TMDB son sus IDs numéricos; al añadir un addon Stremio se puede indicar la temporada que se usará en el endpoint.
+AniList y TMDB solo proporcionan catálogo y metadatos: no alojan ni entregan video. Para reproducir, configura una fuente de streams autorizada. Se puede importar un archivo JSON local o registrar una URL HTTPS a un `repo.json`. Cada stream debe apuntar a una URL HTTP/HTTPS con extensión `.m3u8` o `.mp4`. Los IDs del manifiesto se pueden indicar como IDs numéricos de AniList/TMDB; para Stremio, el ID debe ser compatible con el addon que registres.
 
 ```json
 {
@@ -34,4 +34,4 @@ Se puede importar un archivo JSON local o registrar una URL HTTPS a un `repo.jso
 }
 ```
 
-Para un addon Stremio, selecciona ese formato e introduce la URL base y temporada. La aplicación consulta `/stream/series/{id}:{temporada}:{episodio}.json`. El catálogo ofrece metadatos localizados con `es-MX`; la disponibilidad de audio latino depende de los repositorios configurados y sus metadatos. Los streams marcados `es-419`, `es-MX`, `latam` o `latino` aparecen primero.
+Para un addon Stremio, selecciona ese formato e introduce la URL base y temporada. Para una serie se consulta `/stream/series/{id}:{temporada}:{episodio}.json`; para una película, `/stream/movie/{id}.json`. El catálogo ofrece metadatos localizados con `es-MX`; la disponibilidad de audio latino depende de las fuentes configuradas y sus metadatos. Los streams marcados `es-419`, `es-MX`, `latam` o `latino` aparecen primero.

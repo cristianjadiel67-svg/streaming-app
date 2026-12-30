@@ -91,7 +91,7 @@ final class RepoService: ObservableObject {
                     guard let baseURL = source.url else { throw RepositoryError.missingSourceURL }
                     let data = try await fetch(stremioURL(
                         baseURL: baseURL,
-                        animeID: anime.repositoryID,
+                        anime: anime,
                         season: source.season ?? 1,
                         episode: episode
                     ))
@@ -125,13 +125,24 @@ final class RepoService: ObservableObject {
             || repositoryID == "\(anime.source.rawValue):\(anime.sourceID)"
     }
 
-    private func stremioURL(baseURL: URL, animeID: String, season: Int, episode: Int) throws -> URL {
+    private func stremioURL(
+        baseURL: URL,
+        anime: Anime,
+        season: Int,
+        episode: Int
+    ) throws -> URL {
         guard var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false) else {
             throw RepositoryError.invalidURL
         }
         let basePath = components.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         let prefix = basePath.isEmpty ? "" : "/\(basePath)"
-        components.path = "\(prefix)/stream/series/\(animeID):\(season):\(episode).json"
+        let streamPath: String
+        if anime.mediaType == .movie {
+            streamPath = "movie/\(anime.repositoryID)"
+        } else {
+            streamPath = "series/\(anime.repositoryID):\(season):\(episode)"
+        }
+        components.path = "\(prefix)/stream/\(streamPath).json"
         guard let url = components.url else { throw RepositoryError.invalidURL }
         return url
     }

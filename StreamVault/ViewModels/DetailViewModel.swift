@@ -41,7 +41,10 @@ final class DetailViewModel: ObservableObject {
         } else if let count = anime.episodeCount, count > 0 {
             episodes = Array(1...count)
         } else {
-            episodes = repositories.availableEpisodes(for: anime)
+            let availableEpisodes = repositories.availableEpisodes(for: anime)
+            episodes = availableEpisodes.isEmpty && !repositories.sources.isEmpty
+                ? [1]
+                : availableEpisodes
         }
         if selectedEpisode == nil, let firstEpisode = episodes.first {
             await selectEpisode(firstEpisode)

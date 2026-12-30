@@ -29,6 +29,9 @@ struct RepoSettingsView: View {
                 }
 
                 Section("Añadir repositorio remoto") {
+                    Text("AniList y TMDB aportan información, no video. Para reproducir necesitas una fuente autorizada que entregue enlaces de video.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                     Picker("Formato", selection: $sourceKind) {
                         ForEach(RepositoryKind.allCases) { kind in
                             Text(kind.label).tag(kind)
@@ -58,7 +61,7 @@ struct RepoSettingsView: View {
                     } label: {
                         Label("Importar repo.json", systemImage: "doc.badge.plus")
                     }
-                    Text("El archivo debe contener una propiedad streams con entradas animeID, episode y streams.")
+                    Text("El archivo debe contener una propiedad streams con entradas animeID, episode y streams. Para películas, usa episode: 1.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
