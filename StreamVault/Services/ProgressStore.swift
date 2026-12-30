@@ -38,7 +38,8 @@ final class UserProgressManager: ObservableObject {
     var continueWatching: [PlaybackProgress] {
         progress.values
             .filter { item in
-                guard item.seconds > 15, item.anime != nil else { return false }
+                guard item.seconds > 15, item.anime != nil,
+                      !watchedEpisodes.contains(item.id) else { return false }
                 return item.duration.map { item.seconds < $0 * 0.95 } ?? true
             }
             .sorted { $0.updatedAt > $1.updatedAt }

@@ -46,8 +46,14 @@ final class DetailViewModel: ObservableObject {
                 ? [1]
                 : availableEpisodes
         }
-        if selectedEpisode == nil, let firstEpisode = episodes.first {
-            await selectEpisode(firstEpisode)
+        if selectedEpisode == nil {
+            let lastPlayedEpisode = ProgressStore.shared.progress.values
+                .filter { $0.animeID == anime.id }
+                .max(by: { $0.updatedAt < $1.updatedAt })?.episode
+            let initialEpisode = lastPlayedEpisode.flatMap { episodes.contains($0) ? $0 : nil } ?? episodes.first
+            if let initialEpisode {
+                await selectEpisode(initialEpisode)
+            }
         }
     }
 
