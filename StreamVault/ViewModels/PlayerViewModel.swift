@@ -41,7 +41,7 @@ final class PlayerViewModel: ObservableObject {
         availableStreams = [stream]
         self.progressStore = progressStore ?? ProgressStore.shared
         player = AVPlayer(url: stream.url)
-        let savedSeconds = progressStore.seconds(animeID: anime.id, episode: episode)
+        let savedSeconds = self.progressStore.seconds(animeID: anime.id, episode: episode)
         if savedSeconds > 0 {
             player.seek(to: CMTime(seconds: savedSeconds, preferredTimescale: 600))
         }
