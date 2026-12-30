@@ -37,11 +37,3 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/StreamVaultDerivedData" \
             CODE_SIGNING_ALLOWED=NO \
             build
-
-      - name: Upload simulator app
-        uses: actions/upload-artifact@v4
-        with:
-          name: StreamVault-iOS-simulator
-          path: ${{ runner.temp }}/StreamVaultDerivedData/Build/Products/Debug-iphonesimulator/StreamVault.app
-          if-no-files-found: error
-          retention-days: 7
